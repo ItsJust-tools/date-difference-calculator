@@ -23,3 +23,21 @@ if (!Blob.prototype.text) {
     configurable: true,
   });
 }
+
+// jsdom 31 implements URL.createObjectURL/revokeObjectURL against its own Blob
+// internals, but vitest's jsdom environment exposes Node's Blob to test code,
+// which has no such backing buffer — so the real methods throw a '_buffer'
+// TypeError in the html-to-image exporter tests. Override both unconditionally
+// (a typeof guard would keep the bug, since jsdom's own methods exist but still
+// throw on Node's Blob). The exporter tests stub the whole canvas/Image/toBlob
+// plumbing, so the fake blob URL string is never fetched.
+Object.defineProperty(URL, 'createObjectURL', {
+  value: () => 'blob:mock-object-url',
+  writable: true,
+  configurable: true,
+});
+Object.defineProperty(URL, 'revokeObjectURL', {
+  value: () => {},
+  writable: true,
+  configurable: true,
+});
